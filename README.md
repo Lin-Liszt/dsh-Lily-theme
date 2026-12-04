@@ -21,7 +21,7 @@ dsh plugin --profile <profile> add https://github.com/Lin-Liszt/dsh-Lily-theme
 或者用 Release 里的预构建包（免克隆）：
 
 ```sh
-dsh plugin --profile <profile> add https://github.com/Lin-Liszt/dsh-Lily-theme/releases/download/v2.2.0/dsh-lily-theme-evelyn.tgz
+dsh plugin --profile <profile> add https://github.com/Lin-Liszt/dsh-Lily-theme/releases/download/v2.3.0/dsh-lily-theme-evelyn.tgz
 ```
 
 桌面端也可以直接在插件市场里搜「莉莉」一键安装。
@@ -33,7 +33,7 @@ dsh plugin --profile <profile> add https://github.com/Lin-Liszt/dsh-Lily-theme/r
 | 像素窗框 | 顶部标题栏 + 三边框，纯浮层实现，不改应用视口 |
 | 侧栏 | 像素字标与打字机状态条，九句台词按序轮替 |
 | 输入框下三块 | 左「日历 · 天气」、中「全息终端」（立绘点击轮换 + 实时 tok/s）、右「系统监控」 |
-| 开屏动画 | 4K 莉莉开屏，可点击或按键跳过 |
+| 开屏动画 | 主题自带开机层：壁纸 + 进度条，盖住 DSH 本体启动页；原 4K 开屏作兜底，可点击或按键跳过 |
 | 视频背景 | 两段可选（绮丽幻梦 · 莉莉 / 少女的梦 · 莉莉），走 Host 的 Range 流式路由 |
 | 消息气泡 | 粉紫渐变描边 + 外发光，跟随深浅模式 |
 | 设置分区 | 设置 → 莉莉：界面不透明度、背景视频强度与压暗、影片选择、固定台词、开屏动画与声音，以及角色扮演开关 |
