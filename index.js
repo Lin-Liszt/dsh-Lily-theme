@@ -658,6 +658,60 @@ export async function sampleSystem() {
 /**
  * @param {import('@deepseek-ai/cordis').Context} ctx plugin context.
  */
+/**
+ * Early boot screen: injected into the served index.html before the app boots, so the shell's own
+ * dark startup page never shows. It paints the wallpaper video plus a thin progress bar; the app
+ * underneath keeps mounting, and the overlay fades out once the root has painted (hard 9 s guard).
+ * Falls back to the stock page and the client-side splash when 	apIndex is unavailable.
+ */
+const EARLY_BOOT_STYLE = [
+  'html.lily-early,html.lily-early body{overflow:hidden!important}',
+  '#lily-early{position:fixed;inset:0;z-index:2147483000;overflow:hidden;opacity:1;transition:opacity .7s ease;',
+  '  background:radial-gradient(120% 90% at 60% 30%,#FBF4FF,#EADCF6 70%,#E3D2F2)}',
+  '#lily-early video{position:absolute;inset:-2%;width:104%;height:104%;object-fit:cover;filter:contrast(1.03) saturate(1.04)}',
+  '#lily-early .lily-early-veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(24,14,30,.04),rgba(24,14,30,.30))}',
+  '#lily-early .lily-early-tag{position:absolute;left:clamp(28px,6vw,96px);bottom:calc(clamp(28px,6vh,64px) + 34px);',
+  '  color:rgba(255,255,255,.94);font:italic 500 clamp(18px,1.6vw,26px)/1.6 "STXingkai","华文行楷","KaiTi",serif;',
+  '  letter-spacing:.1em;text-shadow:0 1px 12px rgba(0,0,0,.35)}',
+  '#lily-early .lily-early-bar{position:absolute;left:clamp(28px,6vw,96px);right:clamp(28px,6vw,96px);bottom:clamp(28px,6vh,64px);',
+  '  height:2px;border-radius:2px;background:rgba(255,255,255,.25);overflow:hidden}',
+  '#lily-early .lily-early-bar i{display:block;height:100%;width:0;border-radius:2px;',
+  '  background:linear-gradient(90deg,#ffd0e6,#e6d4fb 48%,#bfe3ff);box-shadow:0 0 12px rgba(200,170,255,.8);',
+  '  animation:lily-boot-fill 3.4s cubic-bezier(.16,.6,.2,1) forwards}',
+  '@keyframes lily-boot-fill{0%{width:2%}55%{width:72%}100%{width:100%}}',
+  '#lily-early .lily-early-meta{position:absolute;right:clamp(28px,6vw,96px);bottom:calc(clamp(28px,6vh,64px) + 12px);',
+  '  color:rgba(255,255,255,.72);font:500 11px/1 "JetBrains Mono",Consolas,monospace;letter-spacing:.24em}',
+  '#lily-early.lily-early-out{opacity:0}',
+].join('\n');
+const EARLY_BOOT_SCRIPT = [
+  '(function(){',
+  '  if (window.__DSH_LILY_EARLY__ || document.getElementById("lily-early")) return;',
+  '  window.__DSH_LILY_EARLY__=true;',
+  '  var root=document.documentElement,start=Date.now(),done=false,el=null;',
+  '  root.classList.add("lily-early");',
+  '  function finish(){if(done)return;done=true;',
+  '    if(el){el.classList.add("lily-early-out");setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);root.classList.remove("lily-early");},800);}',
+  '    else{root.classList.remove("lily-early");}}',
+  '  function build(){',
+  '    if(el)return;',
+  '    el=document.createElement("div");el.id="lily-early";',
+  '    el.innerHTML=\'<video src="/aemeath-theme/bg-1.mp4" autoplay muted loop playsinline preload="auto"></video>\'',
+  '      +\'<div class="lily-early-veil"></div>\'',
+  '      +\'<div class="lily-early-tag">过往的痛苦随风消散，愿这缕花香指引你的方向</div>\'',
+  '      +\'<div class="lily-early-meta">LILY · BOOT</div>\'',
+  '      +\'<div class="lily-early-bar"><i></i></div>\';',
+  '    (document.body||root).appendChild(el);',
+  '    var guard=setTimeout(finish,9000);',
+  '    function watch(){var app=document.getElementById("root");',
+  '      if(app&&app.childElementCount>0){clearTimeout(guard);',
+  '        var wait=Math.max(2400,Date.now()-start+1000);',
+  '        setTimeout(finish,Math.max(0,wait-(Date.now()-start)));return;}',
+  '      setTimeout(watch,150);}',
+  '    watch();',
+  '  }',
+  '  if(document.body)build();else document.addEventListener("DOMContentLoaded",build);',
+  '})();',
+].join('\n');
 export function apply(ctx) {
   /*
    * Persona: contribute the card as a system-prompt section. `text` is a function, so it is read
@@ -684,9 +738,9 @@ export function apply(ctx) {
     }
   });
   /*
-   * No `webserver/index-inject` contribution here on purpose.
+   * The only `webserver/index-inject` rows this package pushes are the early-boot style/script
    *
-   * This bundle used to push a style row and a script row at host startup. The desktop shell runs
+   * (guarded, self-removing). The backdrop itself is mounted from the Client half because
    * those rows through one shared interpreter, and a thrown row can abort the rows queued behind
    * it — which would silently take out another plugin's injected widget (the whale balance widget
    * is mounted the same way). Since the backdrop is mounted from the Client half now, those rows
@@ -1042,6 +1096,34 @@ export function apply(ctx) {
           });
         },
       });
+      /*
+       * Early boot: cover the shell's own startup page with the wallpaper + progress bar.
+       * Everything is guarded: without 	apIndex (or if the row throws) the stock boot and the
+       * client-side splash keep working exactly as before.
+       */
+      /*
+       * Early boot: contribute a style row and a body script row to every index the webServer
+       * renders. The script covers the shell's own startup page with the wallpaper + progress bar
+       * and removes itself once the app root has painted (hard 9 s guard). Everything is inside
+       * try/catch: if the contribution or the script ever fails, the stock boot stays as-is.
+       */
+      try {
+        child.on('webserver/index-inject', function (table) {
+          try {
+            if (!table || typeof table.push !== 'function') return;
+            table.push({ kind: 'style', text: EARLY_BOOT_STYLE });
+            table.push({ kind: 'script', placement: 'body', text: EARLY_BOOT_SCRIPT });
+          } catch (error) {
+            /* ignore */
+          }
+        });
+      } catch (error) {
+        try {
+          ctx.logger?.warn?.(NAME + ' early boot contribution skipped: ' + String(error));
+        } catch {
+          /* ignore */
+        }
+      }
       return () => {
         for (const disposeScene of sceneDisposers) disposeScene();
         disposeFont();
