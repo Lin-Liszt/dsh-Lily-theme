@@ -21,7 +21,7 @@ dsh plugin --profile <profile> add https://github.com/Lin-Liszt/dsh-Lily-theme
 或者用 Release 里的预构建包（免克隆）：
 
 ```sh
-dsh plugin --profile <profile> add https://github.com/Lin-Liszt/dsh-Lily-theme/releases/download/v2.3.1/dsh-lily-theme-evelyn.tgz
+dsh plugin --profile <profile> add https://github.com/Lin-Liszt/dsh-Lily-theme/releases/download/v2.3.2/dsh-lily-theme-evelyn.tgz
 ```
 
 桌面端也可以直接在插件市场里搜「莉莉」一键安装。
